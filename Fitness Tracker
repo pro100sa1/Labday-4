@@ -1,0 +1,276 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+</Project>
+
+// See https://aka.ms/new-console-template for more information
+
+using System;
+
+public class Program
+{
+    public static void Main(string[] args)
+    {
+        
+        FitnessTracker basic = new FitnessTracker("Basic Tracker");
+
+        basic.AddUser("John");
+        basic.AddUser("Alice");
+        basic.AddUser("Bob");
+        basic.AddUser("TooMuch"); 
+
+        basic.TrackSteps(10000);        basic.PrintInfo();
+
+      
+        basic.DeleteUser("Alice");
+        basic.DeleteUser("NoName");
+
+        basic.PrintInfo();
+
+        Console.WriteLine("---------------");
+
+        
+        FitTrackPro pro = new FitTrackPro("Pro Tracker");
+
+        pro.AddUser("Sabir");
+        pro.AddUser("Nigar");
+        pro.AddUser("Ali");
+        pro.AddUser("Aysel");
+        pro.AddUser("Murad");
+        pro.AddUser("Extra"); 
+
+        pro.TrackSteps(50000);   
+        pro.TrackSteps(75000);   
+        pro.TrackSteps(150000);  
+
+        pro.PrintInfo();
+
+        Console.WriteLine("---------------");
+
+        Activity[] activities = new Activity[]
+        {
+            new Running("Morning Run", 30),
+            new Cycling("Evening Ride", 45)
+        };
+
+       
+        foreach (Activity act in activities)
+        {
+            act.CalculateCalories();
+        }
+
+        Console.WriteLine("---------------");
+
+        
+        pro.SetCurrentActivity(activities[0]);
+        pro.PrintInfo();
+
+        Console.WriteLine("---------------");
+
+        pro.SetCurrentActivity(activities[1]);
+        pro.PrintInfo();
+
+      
+    }
+}
+
+public class FitnessTracker
+{
+    public Activity CurrentActivity { get; private set; }
+
+    private const int MaxUsersBase = 3;
+    private const int MaxUsersCapacity = 5;
+
+    private const int Minsteps = 1;
+    private const int MaxStepsBase = 50000;
+
+    protected string[] users;
+    protected int userCount;
+    public string DeviceName { get; private set; }
+    public int BatteryLife { get; protected set; }
+    public int Totalsteps { get; protected set; }
+
+    public FitnessTracker(string deviceName)
+    {
+        DeviceName = deviceName;
+        BatteryLife = 24;
+        Totalsteps = 0;
+        users = new string[MaxUsersCapacity];
+        userCount = 0;
+    }
+
+    public void SetCurrentActivity(Activity activity)
+    {
+        CurrentActivity = activity;
+        Console.WriteLine($"Current activity set to '{activity.ActivityName}'.");
+    }
+
+    public virtual void TrackSteps(int steps)
+    {
+        if (steps >= Minsteps && steps <= MaxStepsBase)
+        {
+            Totalsteps += steps;
+            Console.WriteLine($"Tracked {steps} steps. Total Steps: {Totalsteps}.");
+        }
+        else
+        {
+            Console.WriteLine("Invalid Number of steps. Please enter a value between 1 and 50000");
+        }
+    }
+
+    public virtual void AddUser(string name)
+    {
+        if (userCount >= MaxUsersBase)
+        {
+            Console.WriteLine("Cannot add more users. The limit of 3 users has been reached.");
+            return;
+        }
+
+        users[userCount] = name;
+        userCount++;
+        Console.WriteLine($"User {name} has been added.");
+    }
+
+    public void DeleteUser(string name)
+    {
+        int index = -1;
+
+        for (int i = 0; i < userCount; i++)
+        {
+            if (users[i] == name)
+            {
+                index = i;
+                break;
+            }
+        }
+
+        if (index == -1)
+        {
+            Console.WriteLine("User not found. No user was deleted.");
+            return;
+        }
+
+       
+        for (int i = index; i < userCount - 1; i++)
+        {
+            users[i] = users[i + 1];
+        }
+
+        users[userCount - 1] = null;
+        userCount--;
+
+        Console.WriteLine($"User {name} has been deleted.");
+    }
+
+    public virtual void PrintInfo()
+    {
+        Console.WriteLine(
+            $"{GetType().Name} is called {DeviceName}, it has {BatteryLife} hours of battery life, " +
+            $"{Totalsteps} total steps, and {userCount} users."
+        );
+
+        if (CurrentActivity != null)
+        {
+            Console.WriteLine(
+                $"Current activity: {CurrentActivity.ActivityName}, " +
+                $"duration {CurrentActivity.Duration} minutes, " +
+                $"calories burned {CurrentActivity.CaloriesBurned}."
+            );
+        }
+        else
+        {
+            Console.WriteLine("No current activity set.");
+        }
+    }
+}
+
+public abstract class Activity
+{
+    public string ActivityName { get; protected set; }
+    public int Duration { get; protected set; }
+    public int CaloriesBurned { get; protected set; }
+
+    protected Activity(string activityName, int duration)
+    {
+        ActivityName = activityName;
+        Duration = duration;
+        CaloriesBurned = 0;
+    }
+
+    public abstract void CalculateCalories();
+}
+
+public class Running : Activity
+{
+    private const int CaloriesPerMinute = 10;
+
+    public Running(string activityName, int duration)
+        : base(activityName, duration)
+    {
+    }
+
+    public override void CalculateCalories()
+    {
+        CaloriesBurned = Duration * CaloriesPerMinute;
+        Console.WriteLine($"Running {ActivityName} burned {CaloriesBurned} calories in {Duration} minutes.");
+    }
+}
+
+public class Cycling : Activity
+{
+    private const int CaloriesPerminute = 8;
+
+    public Cycling(string activityname, int duration)
+        : base(activityname, duration)
+    {
+    }
+
+    public override void CalculateCalories()
+    {
+        CaloriesBurned = Duration * CaloriesPerminute;
+        Console.WriteLine($"Cycling {ActivityName} burned {CaloriesBurned} calories in {Duration} minutes.");
+    }
+}
+
+public class FitTrackPro : FitnessTracker
+{
+    private const int MaxUsersPro = 5;
+    private const int MaxStepsPro = 100000;
+
+    public FitTrackPro(string deviceName) : base(deviceName)
+    {
+        BatteryLife = 48;
+    }
+
+    public override void TrackSteps(int steps)
+    {
+        if (steps >= 1 && steps <= MaxStepsPro)
+        {
+            Totalsteps += steps;
+            Console.WriteLine($"Tracked {steps} steps. Total steps: {Totalsteps}.");
+        }
+        else
+        {
+            Console.WriteLine("Invalid number of steps. Please enter a value between 1 and 100000.");
+        }
+    }
+
+    public override void AddUser(string name)
+    {
+        if (userCount >= MaxUsersPro)
+        {
+            Console.WriteLine("Cannot add more users. The limit of 5 users has been reached");
+            return;
+        }
+
+        users[userCount] = name;
+        userCount++;
+        Console.WriteLine($"User {name} has been added.");
+    }
+}
